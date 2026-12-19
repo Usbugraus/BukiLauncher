@@ -1,5 +1,5 @@
 # BukiLauncher
-<img width="377" height="316" alt="BukiLauncher" src="https://github.com/user-attachments/assets/d2ef5436-3a0a-4303-a1df-74827cd2adc9" />
+<img width="378" height="317" alt="v2026-12" src="https://github.com/user-attachments/assets/33afd292-9a76-4a89-b934-08af40102a56" />
 
 BukiLauncher is a Minecraft launcher made in Python.
 
