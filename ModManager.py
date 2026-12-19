@@ -11,7 +11,7 @@ from io import BytesIO
 
 sys.excepthook = error_handler
 
-def mod_manager(parent, version="", loader="vanilla", language_data=None, tooltips=True, theme="light", minecraft_directory=""):
+def mod_manager(parent, version="", loader="vanilla", language_data=None, tooltips=True, theme="light", minecraft_directory="", theme_configuration=None):
     current_page = 0
     mods = None
     search = ""
@@ -32,7 +32,7 @@ def mod_manager(parent, version="", loader="vanilla", language_data=None, toolti
     style = ttk.Style()
     style.theme_use("default")
 
-    set_theme(theme=theme, window=window, style=style)
+    set_theme(window=window, theme=theme, style=style, theme_configuration=theme_configuration)
 
     ttk.Label(window, text=language_data.get("ModManager.Title"), font=("Segoe UI", 12, "bold")).pack(padx=20, pady=(20, 0))
 
@@ -48,25 +48,48 @@ def mod_manager(parent, version="", loader="vanilla", language_data=None, toolti
     navigation_toolbar = ttk.Frame(action_frame)
     navigation_toolbar.grid(row=0, column=1, padx=(0, 10))
 
-    search_entry = ttk.Entry(action_frame, width=88)
+    search_entry = ttk.Entry(action_frame, width=90)
     search_entry.grid(row=0, column=2, sticky="ew")
 
     mods_frame = ttk.Frame(main_frame, borderwidth=1, relief="raised", padding=10)
     mods_frame.pack(side="left", padx=(0, 10))
 
-    details_frame = ttk.Frame(main_frame, borderwidth=1, relief="raised", padding=10, width=400)
+    details_frame = ttk.Frame(main_frame, borderwidth=1, relief="raised", padding=10, width=420)
     details_frame.pack(side="right", fill="y")
     details_frame.grid_propagate(False)
 
-    mod_icon = ttk.Label(details_frame, borderwidth=1, relief="raised")
+    details_1 = ttk.Frame(details_frame)
+    details_2 = ttk.Frame(details_frame)
 
-    title_description_frame = ttk.Frame(details_frame, width=200)
+    mod_icon = ttk.Label(details_1, borderwidth=1, relief="raised")
+    mod_icon.grid(row=0, column=0, pady=(0, 10))
 
-    mod_title = ttk.Label(title_description_frame, font=("Segoe UI", 12, "bold"), wraplength=150, anchor="w")
+    mod_title = ttk.Label(details_2, font=("Segoe UI", 12, "bold"), wraplength=200, anchor="w")
+    mod_title.grid(row=0, column=0, pady=(0, 2), sticky="w")
 
-    mod_description = ttk.Label(title_description_frame, wraplength=275, anchor="w")
+    mod_author = ttk.Label(details_2, font=("Segoe UI", 9, "bold"), wraplength=175, anchor="w")
+    mod_author.grid(row=1, column=0, pady=(0, 10), sticky="w")
 
-    mod_toolbar = ttk.Frame(details_frame)
+    mod_indicator_frame = ttk.Label(details_2)
+    mod_indicator_frame.grid(row=2, column=0, pady=(0, 10), sticky="w")
+
+    download_icon = ttk.Label(mod_indicator_frame, text="\ue896", font=("Segoe Fluent Icons", 9))
+    download_icon.grid(row=0, column=0, padx=(0, 5))
+
+    download_indicator = ttk.Label(mod_indicator_frame)
+    download_indicator.grid(row=0, column=1, padx=(0, 10), sticky="w")
+
+    follow_icon = ttk.Label(mod_indicator_frame, text="\ue006", font=("Segoe Fluent Icons", 9))
+    follow_icon.grid(row=0, column=2, padx=(0, 5))
+
+    follow_indicator = ttk.Label(mod_indicator_frame)
+    follow_indicator.grid(row=0, column=3, sticky="w")
+
+    mod_description = ttk.Label(details_2, wraplength=275, anchor="w")
+    mod_description.grid(row=3, column=0, sticky="w")
+
+    mod_toolbar = ttk.Frame(details_1)
+    mod_toolbar.grid(row=1, column=0)
 
     status_label = ttk.Label(mods_frame, anchor="w")
     status_label.pack(side="top", fill="x", pady=(0, 10))
@@ -109,7 +132,7 @@ def mod_manager(parent, version="", loader="vanilla", language_data=None, toolti
                 if response.status_code == 200:
                     data = response.json()
                     return data.get("hits", []), data.get("total_hits", 0)
-            except Exception:
+            except:
                 return None
         else:
             return None
@@ -261,40 +284,40 @@ def mod_manager(parent, version="", loader="vanilla", language_data=None, toolti
     def refresh(page):
         nonlocal mods, current_page
 
-        current_page = page
+        if window.winfo_exists():
+            current_page = page
 
-        status_label.config(text=language_data.get("ModManager.Loading"))
-        mods_tree.selection_remove(mods_tree.selection())
-        mods_tree.delete(*mods_tree.get_children())
-        mod_icon.grid_forget()
-        mod_title.grid_forget()
-        mod_description.grid_forget()
-        mod_toolbar.grid_forget()
+            status_label.config(text=language_data.get("ModManager.Loading"))
+            mods_tree.selection_remove(mods_tree.selection())
+            mods_tree.delete(*mods_tree.get_children())
+            details_1.grid_forget()
+            details_2.grid_forget()
 
-        if search.strip() != "":
-            mods = fetch_mods(version=version, loader=loader, offset=page * 30, query=search)
-        else:
-            mods = fetch_mods(version=version, loader=loader, offset=page * 30)
-
-        if mods is not None:
-            for mod in mods[0]:
-                mods_tree.insert("", tk.END, values=(mod.get("title"), mod.get("author"), shorten_number(mod.get("downloads")), shorten_number(mod.get("follows"))))
-
-            total_pages = max(1, (mods[1] + 29) // 30)
-            status_label.config(text=f"{current_page + 1} / {total_pages}")
-        else:
-            status_label.config(text=language_data.get("ModManager.LoadError"))
-
-        if mods is not None:
-            if current_page == 0:
-                previous_button.config(state="disabled")
+            if search.strip() != "":
+                mods = fetch_mods(version=version, loader=loader, offset=page * 30, query=search)
             else:
-                previous_button.config(state="normal")
+                mods = fetch_mods(version=version, loader=loader, offset=page * 30)
 
-            if current_page == (mods[1] - 1):
-                next_button.config(state="disabled")
-            else:
-                next_button.config(state="normal")
+            if window.winfo_exists():
+                if mods is not None:
+                    for mod in mods[0]:
+                        mods_tree.insert("", tk.END, values=(mod.get("title"), mod.get("author"), shorten_number(mod.get("downloads")), shorten_number(mod.get("follows"))))
+
+                    total_pages = max(1, (mods[1] + 29) // 30)
+                    status_label.config(text=f"{current_page + 1} / {total_pages}")
+                else:
+                    status_label.config(text=language_data.get("ModManager.LoadError"))
+
+            if mods is not None and window.winfo_exists():
+                if current_page == 0:
+                    previous_button.config(state="disabled")
+                else:
+                    previous_button.config(state="normal")
+
+                if current_page == (mods[1] - 1):
+                    next_button.config(state="disabled")
+                else:
+                    next_button.config(state="normal")
 
     def update_details(event=None):
         if mods is None or not mods[0]:
@@ -303,11 +326,8 @@ def mod_manager(parent, version="", loader="vanilla", language_data=None, toolti
         if not details_frame.winfo_exists():
             return
 
-        mod_icon.grid(row=0, column=0, padx=(0, 10), pady=(0, 10), sticky="nw")
-        title_description_frame.grid(row=0, column=1, padx=(0, 10), rowspan=2, sticky="nw")
-        mod_title.grid(row=0, column=0, pady=(0, 10), sticky="nw")
-        mod_description.grid(row=1, column=0, sticky="nw")
-        mod_toolbar.grid(row=1, column=0, sticky="nw")
+        details_1.grid(row=0, column=0, padx=(0, 10), sticky="nwe")
+        details_2.grid(row=0, column=1, sticky="nwe")
 
         selected_mod = mods_tree.selection()
 
@@ -335,10 +355,12 @@ def mod_manager(parent, version="", loader="vanilla", language_data=None, toolti
         threading.Thread(target=download_icon).start()
         if mods is not None:
             mod_title.config(text=mods[0][selected_index].get("title"))
+            mod_author.config(text=mods[0][selected_index].get("author"))
             mod_description.config(text=mods[0][selected_index].get("description"))
+            download_indicator.config(text=shorten_number(mods[0][selected_index].get("downloads")))
+            follow_indicator.config(text=shorten_number(mods[0][selected_index].get("follows")))
         else:
-            mod_title.grid_forget()
-            mod_description.grid_forget()
+            details_2.grid_forget()
 
         try:
             installed = is_mod_installed(mods[0][selected_index].get("slug"))
@@ -402,16 +424,17 @@ def mod_manager(parent, version="", loader="vanilla", language_data=None, toolti
         threading.Thread(target=lambda: download_mod(mods[0][selected_index].get("slug")), daemon=True).start()
 
     def import_mod():
-        selection = filedialog.askopenfilename(parent=window, title=language_data.get("ModManager.ImportMod.Title"), filetypes=[(language_data.get("ModManager.ImportMod.JavaArchive"),".jar")])
+        selection = filedialog.askopenfilenames(parent=window, title=language_data.get("ModManager.ImportMod.Title"), filetypes=[(language_data.get("ModManager.ImportMod.JavaArchive"),".jar")])
 
         if selection:
-            shutil.move(selection, os.path.join(minecraft_directory, "mods"))
+            for file in selection:
+                shutil.copy(file, os.path.join(minecraft_directory, "mods"))
 
     open_dir_button = ttk.Button(action_toolbar, text="\ue197", command=lambda: os.startfile(os.path.join(minecraft_directory, "mods")), style="ToolbarButton.TButton")
     open_dir_button.grid(row=0, column=0)
     Tooltip(open_dir_button, text=language_data.get("Tooltip.ModManager.OpenDirectory"), shown=tooltips)
 
-    import_button = ttk.Button(action_toolbar, text="\ue109", command=import_mod, style="ToolbarButton.TButton")
+    import_button = ttk.Button(action_toolbar, text="\ue944", command=import_mod, style="ToolbarButton.TButton")
     import_button.grid(row=0, column=1)
     Tooltip(import_button, text=language_data.get("Tooltip.ModManager.ImportMod"), shown=tooltips)
 

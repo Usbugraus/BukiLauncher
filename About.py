@@ -8,7 +8,7 @@ import os, sys
 
 sys.excepthook = error_handler
 
-def show_about(parent, language_data=None, theme="light"):
+def show_about(parent, language_data=None, theme="light", theme_configuration=None):
     window = tk.Toplevel(parent)
     window.resizable(False, False)
     window.title(language_data.get("About.Title"))
@@ -23,7 +23,7 @@ def show_about(parent, language_data=None, theme="light"):
     style = ttk.Style()
     style.theme_use("default")
 
-    set_theme(window=window, theme=theme, style=style)
+    set_theme(window=window, theme=theme, style=style, theme_configuration=theme_configuration)
 
     image = Image.open(icon_path, formats=["ico"])
     image = image.resize((64, 64))

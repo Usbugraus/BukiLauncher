@@ -88,12 +88,6 @@
     "arrowbackground": "#f0f0f0",
     "arrowsize": 14
   },
-  "tooltip":{
-    "background": "#ffffbf",
-    "foreground": "#000000",
-    "relief": "raised",
-    "borderwidth": 1
-  },
   "progressbar":{
     "background": "#0040ff",
     "progresscolor": "#f0f0f0",

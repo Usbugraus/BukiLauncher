@@ -7,7 +7,7 @@ import os, sys
 
 sys.excepthook = error_handler
 
-def set_jvm_arguments(parent, language_data={}, jvm_args=[], theme="light"):
+def set_jvm_arguments(parent, language_data={}, jvm_args=[], theme="light", theme_configuration=None):
     arguments = []
 
     window = tk.Toplevel(parent)
@@ -22,7 +22,7 @@ def set_jvm_arguments(parent, language_data={}, jvm_args=[], theme="light"):
     style = ttk.Style()
     style.theme_use("default")
 
-    set_theme(window=window, theme=theme, style=style)
+    set_theme(window=window, theme=theme, style=style, theme_configuration=theme_configuration)
 
     ttk.Label(window, text=language_data.get("JVMArgs.Title"), font=("Segoe UI", 12, "bold")).pack(padx=20, pady=20)
 
@@ -42,7 +42,7 @@ def set_jvm_arguments(parent, language_data={}, jvm_args=[], theme="light"):
 
     jvm_text.config(yscrollcommand=vertical_scrollbar.set)
 
-    set_theme(window=window, theme=theme, style=style, textfield=jvm_text)
+    set_theme(window=window, theme=theme, style=style, textfield=jvm_text, theme_configuration=theme_configuration)
 
     args = "\n".join(str(arg) for arg in jvm_args if arg is not None) if jvm_args else ""
     jvm_text.insert("1.0", args)

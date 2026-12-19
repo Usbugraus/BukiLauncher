@@ -7,7 +7,7 @@ import os, sys
 
 sys.excepthook = error_handler
 
-def set_uuid(parent, language_data={}, uuid="", theme="light"):
+def set_uuid(parent, language_data=None, uuid="", theme="light", theme_configuration=None):
     new_uuid = ""
 
     window = tk.Toplevel(parent)
@@ -22,7 +22,7 @@ def set_uuid(parent, language_data={}, uuid="", theme="light"):
     style = ttk.Style()
     style.theme_use("default")
 
-    set_theme(window=window, theme=theme, style=style)
+    set_theme(window=window, theme=theme, style=style, theme_configuration=theme_configuration)
 
     ttk.Label(window, text=language_data.get("UUID.Title"), font=("Segoe UI", 12, "bold")).pack(padx=20, pady=20)
 

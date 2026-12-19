@@ -3,7 +3,7 @@ from tkinter import ttk
 from Constants import icon_path
 import os
 
-def crash_report(parent=None, language_data={}, stderr=None, theme="light"):
+def crash_report(parent=None, language_data=None, out=None, theme="light", theme_configuration=None):
     from Functions import set_theme
 
     window = tk.Toplevel(parent)
@@ -28,7 +28,8 @@ def crash_report(parent=None, language_data={}, stderr=None, theme="light"):
 
     crash_text = tk.Text(main_frame, height=25, width=75, wrap="none", font=("Consolas", 9))
     crash_text.pack()
-    crash_text.insert("1.0", stderr)
+    crash_text.insert("1.0", out)
     crash_text.config(state="disabled")
+    crash_text.see("end")
 
-    set_theme(window=window, theme=theme, style=style, textfield=crash_text)
+    set_theme(window=window, theme=theme, style=style, theme_configuration=theme_configuration, textfield=crash_text)

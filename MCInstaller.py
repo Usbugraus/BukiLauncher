@@ -36,15 +36,16 @@ def install_minecraft(version="", mod_loader="vanilla", loader_version="", finis
             time.sleep(2)
 
 class InstallerFrame():
-    def __init__(self, parent=None, language_data=None, theme="light"):
+    def __init__(self, parent=None, language_data=None, theme="light", theme_configuration=None):
         self.parent = parent
         self.language_data = language_data
         self.theme = theme
+        self.theme_configuration = theme_configuration
 
         self.style = ttk.Style()
         self.style.theme_use("default")
 
-        set_theme(theme=self.theme, style=self.style)
+        set_theme(theme=self.theme, style=self.style, theme_configuration=self.theme_configuration)
 
         self.main_frame = ttk.Frame(self.parent, borderwidth=1, relief="raised", padding=10)
 

@@ -34,6 +34,11 @@
     "file": "ES.json",
     "value": "ES"
   },
+  "AZ": {
+    "label": "Azərbaycan dili",
+    "file": "AZ.json",
+    "value": "AZ"
+  },
   "JA": {
     "label": "日本語",
     "file": "JA.json",
@@ -43,5 +48,10 @@
     "label": "한국인",
     "file": "KO.json",
     "value": "KO"
+  },
+  "AR": {
+    "label": "العربية",
+    "file": "AR.json",
+    "value": "AR"
   }
 }

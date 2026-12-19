@@ -1,19 +1,21 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
-from Functions import is_connected, get_minecraft_versions, is_version_installed, launch_minecraft, update_widgets, open_minecraft_directory, set_theme
+from Functions import is_connected, get_minecraft_versions, is_version_installed, launch_minecraft, update_widgets, open_minecraft_directory, set_theme, read_resources
 from MCInstaller import InstallerFrame
-from Constants import icon_path, configuration_file, default_configuration_file, language_configuration_file, theme_configuration_file
+from Constants import icon_path, configuration_file
 from Tooltips import Tooltip
 from JVMArgsEdit import set_jvm_arguments
 from ErrorHandler import error_handler
 from About import show_about
 from UUIDEdit import set_uuid
 from ModManager import mod_manager
+from ScreenshotManager import screenshot_manager
+from UpdateChecker import UpdateCheckerFrame
 import os, json, sys, minecraft_launcher_lib, ctypes, threading
 
 try:
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
-except Exception:
+except:
     try:
         ctypes.windll.user32.SetProcessDPIAware()
     except:
@@ -28,53 +30,7 @@ win.resizable(False, False)
 if os.path.exists(icon_path):
     win.iconbitmap(icon_path)
 
-if os.path.exists(default_configuration_file):
-    with open(default_configuration_file, "r", encoding="utf-8") as f:
-        default_configuration = json.load(f)
-else:
-    messagebox.showerror("Error", "The default configuration file not found.")
-    sys.exit()
-
-if os.path.exists(language_configuration_file):
-    with open(language_configuration_file, "r", encoding="utf-8") as f:
-        language_configuration = json.load(f)
-else:
-    messagebox.showerror("Error", "The language configuration file not found.")
-    sys.exit()
-
-if os.path.exists(theme_configuration_file):
-    with open(theme_configuration_file, "r", encoding="utf-8") as f:
-        theme_configuration = json.load(f)
-else:
-    messagebox.showerror("Error", "The theme configuration file not found.")
-    sys.exit()
-
-if os.path.exists(configuration_file):
-    try:
-        with open(configuration_file, "r", encoding="utf-8") as f:
-            configuration = json.load(f)
-
-        for key, value in default_configuration.items():
-            configuration.setdefault(key, value)
-
-    except json.JSONDecodeError:
-        messagebox.showwarning("Warning", "The configuration file is corrupt. Therefore, the settings have been reset.")
-        configuration = default_configuration.copy()
-else:
-    messagebox.showwarning("Warning", "The configuration file has been moved to another location or deleted. Therefore, the settings have been reset.")
-    configuration = default_configuration.copy()
-
-try:
-    language_file = os.path.join("Resources", "Languages", f"{configuration.get("language")}.json")
-
-    with open(language_file, "r", encoding="utf-8") as f:
-        language_data = json.load(f)
-except FileNotFoundError:
-    messagebox.showerror("Error", "The language data not found.")
-    sys.exit()
-except json.JSONDecodeError as e:
-    messagebox.showerror("Error", "The language data is corrupt.")
-    sys.exit()
+language_configuration, theme_configuration, configuration, language_data = read_resources()
 
 snapshots_variable = tk.BooleanVar(value=configuration.get("show_snapshots"))
 hide_when_launch_variable = tk.BooleanVar(value=configuration.get("hide_when_launch"))
@@ -82,6 +38,8 @@ tooltips_variable = tk.BooleanVar(value=configuration.get("show_tooltips"))
 crash_report_variable = tk.BooleanVar(value=configuration.get("crash_report"))
 theme_variable = tk.StringVar(value=configuration.get("theme"))
 language_variable = tk.StringVar(value=configuration.get("language"))
+connection_failed = False
+update_checked = False
 
 if configuration.get("java_path") is not None:
     if os.path.exists(configuration.get("java_path")):
@@ -111,7 +69,9 @@ header_label.grid(row=0, sticky="ew", padx=20, pady=20)
 options_frame = ttk.Frame(win, borderwidth=1, relief="raised", padding=10)
 options_frame.grid(row=1, padx=20, pady=(0, 20))
 
-installer = InstallerFrame(parent=win, language_data=language_data, theme=theme_variable.get())
+installer = InstallerFrame(parent=win, language_data=language_data, theme=theme_variable.get(), theme_configuration=theme_configuration)
+
+update_checker = UpdateCheckerFrame(parent=win, language_data=language_data, theme=theme_variable.get(), theme_configuration=theme_configuration)
 
 username_label = ttk.Label(options_frame, text="")
 version_label = ttk.Label(options_frame, text="")
@@ -137,6 +97,11 @@ version_combobox.set(configuration.get("version"))
 loader_combobox.set(configuration.get("loader"))
 loader_version_combobox.set(configuration.get("loader_version"))
 
+version_update_frame = ttk.Frame(win, borderwidth=1, relief="raised", padding=10)
+
+version_update_label = ttk.Label(version_update_frame, text="", anchor="center")
+version_update_label.pack()
+
 def select_java():
     global java
 
@@ -161,52 +126,21 @@ def launch():
             messagebox.showwarning(language_data.get("Messagebox.Title.Warning"), language_data.get("Messagebox.Content.UsernameWarning"))
             return
 
-        installed = is_version_installed(
-            version=version_combobox.get(),
-            mod_loader=loader_combobox.get().lower(),
-            loader_version=loader_version_combobox.get(),
-            minecraft_directory=minecraft_directory
-        )
+        installed = is_version_installed(version=version_combobox.get(), mod_loader=loader_combobox.get().lower(), loader_version=loader_version_combobox.get(), minecraft_directory=minecraft_directory)
 
         if installed:
-            threading.Thread(
-                target=lambda: launch_minecraft(
-                    window=win,
-                    username=username_entry.get(),
-                    version=version_combobox.get(),
-                    mod_loader=loader_combobox.get().lower(),
-                    loader_version=loader_version_combobox.get(),
-                    java_path=java,
-                    hide_window=hide_when_launch_variable.get(),
-                    jvm_arguments=jvm_args,
-                    minecraft_directory=minecraft_directory,
-                    language_data=language_data,
-                    theme=theme_variable.get(),
-                    uuid=uuid,
-                    show_crash_report=crash_report_variable.get()
-                ),
-                daemon=True
-            ).start()
+            threading.Thread(target=lambda: launch_minecraft(window=win, username=username_entry.get(), version=version_combobox.get(), mod_loader=loader_combobox.get().lower(), loader_version=loader_version_combobox.get(), java_path=java, hide_window=hide_when_launch_variable.get(), jvm_arguments=jvm_args, minecraft_directory=minecraft_directory, language_data=language_data, theme=theme_variable.get(), uuid=uuid, show_crash_report=crash_report_variable.get(), theme_configuration=theme_configuration), daemon=True).start()
 
         else:
             try:
-                threading.Thread(
-                    target= lambda: installer.install(
-                        version=version_combobox.get(),
-                        mod_loader=loader_combobox.get().lower(),
-                        loader_version=loader_version_combobox.get(),
-                        java_path=java,
-                        minecraft_directory = minecraft_directory
-                    ),
-                    daemon=True
-                ).start()
+                threading.Thread(target= lambda: installer.install(version=version_combobox.get(), mod_loader=loader_combobox.get().lower(), loader_version=loader_version_combobox.get(), java_path=java, minecraft_directory = minecraft_directory), daemon=True).start()
             except:
                 messagebox.showerror(language_data.get("Messagebox.Title.Error"), language_data.get("Messagebox.Content.InstallError"))
     else:
         messagebox.showerror(language_data.get("Messagebox.Title.Warning"), language_data.get("Messagebox.Content.NoJavaWarning"))
 
 def save_settings():
-    configuration = {
+    config = {
         "username": username_entry.get(),
         "version": version_combobox.get(),
         "loader": loader_combobox.get(),
@@ -224,10 +158,12 @@ def save_settings():
     }
 
     with open(configuration_file, "w", encoding="utf-8") as f:
-        json.dump(configuration, f, indent=4)
+        json.dump(config, f, indent=4)
 
 def update_settings(event=None):
-    global language_data
+    global language_data, connection_failed, update_checked
+
+    connection = is_connected()
 
     triggered_widget = event.widget if event else None
 
@@ -240,77 +176,65 @@ def update_settings(event=None):
     with open(language_file, "r", encoding="utf-8") as f:
         language_data = json.load(f)
 
-    set_theme(
-        theme=theme_variable.get(),
-        window=win,
-        style=style,
-        menus={
-            "settings": settings_menu,
-            "themes": theme_menu,
-            "languages": language_menu
-        },
-        java_selected=java
-    )
+    version_update_label.config(text=language_data.get("Options.UpdateVersionList"))
+    version_update_frame.grid(row=4, column=0, padx=20, pady=(0, 20), sticky="ew")
 
-    update_widgets(
-        widgets=[
-            username_label,
-            version_label,
-            loader_label,
-            loader_version_label
-        ],
-        tooltips=[
-            launch_tooltip,
-            open_dir_tooltip,
-            settings_tooltip,
-            mod_manager_tooltip
-        ],
-        menus={
-            "settings": settings_menu,
-            "themes": theme_menu
-        },
-        language_data=language_data,
-        java_path=java,
-        tooltip_shown=tooltips_variable.get()
-    )
-
-    versions = get_minecraft_versions(
-        mod_loader=loader_combobox.get().lower(),
-        version=version_combobox.get(),
-        snapshots=snapshots_variable.get(),
-        minecraft_directory=minecraft_directory
-    )
+    set_theme(theme=theme_variable.get(), window=win, style=style, menus={"settings": settings_menu, "themes": theme_menu, "languages": language_menu}, java_selected=java, theme_configuration=theme_configuration)
+    update_widgets(widgets=[username_label, version_label, loader_label, loader_version_label], tooltips=[launch_tooltip, open_dir_tooltip, mod_manager_tooltip, screenshot_manager_tooltip, settings_tooltip], menus={"settings": settings_menu, "themes": theme_menu}, language_data=language_data, java_path=java, tooltip_shown=tooltips_variable.get(), theme_configuration=theme_configuration, mc_dir=minecraft_directory)
+    versions = get_minecraft_versions(mod_loader=loader_combobox.get().lower(), version=version_combobox.get(), snapshots=snapshots_variable.get(), minecraft_directory=minecraft_directory, connection=connection)
 
     version_combobox.config(values=versions[0])
+    loader_combobox.config(state="disabled")
     loader_version_combobox.config(values=versions[1])
 
     if len(versions[0]) > 0 or len(versions[1]) > 0:
         if version_combobox.get() not in versions[0]:
             version_combobox.set(versions[0][0])
 
-        if triggered_widget == loader_combobox:
-            if loader_combobox.get().lower() != "vanilla" and versions[1]:
-                loader_version_combobox.set(versions[1][0])
-            else:
-                loader_version_combobox.set("")
+        if triggered_widget == loader_combobox or triggered_widget == version_combobox:
+            if not loader_combobox.get() in loader_combobox.cget("values"):
+                loader_combobox.set("Vanilla")
 
-    if not is_connected():
+            if loader_version_combobox.get().lower() in loader_combobox.cget("values") or loader_version_combobox.get().lower().split() == "":
+                if not loader_version_combobox.cget("values"):
+                    loader_version_combobox.set("")
+                else:
+                    loader_version_combobox.set(versions[1][0])
+
+    if not connection or versions[2] is False:
         loader_combobox.set("Vanilla")
+        loader_combobox.config(state="disabled")
         loader_version_combobox.config(values=[])
         loader_version_combobox.set("")
 
-    loader_combobox.config(state="readonly" if is_connected() else "disabled")
-    loader_version_combobox.config(state="readonly" if is_connected() else "disabled")
+    loader_combobox.config(state="readonly" if connection else "disabled")
+    loader_version_combobox.config(state="readonly" if connection else "disabled")
     mod_manager_button.config(state="disabled" if loader_combobox.get() == "Vanilla" else "normal")
 
     installer.configure(language_data=language_data, theme=theme_variable.get())
+    update_checker.configure(language_data=language_data, theme=theme_variable.get())
+
+    if not update_checked:
+        threading.Thread(target=lambda: update_checker.check_updates(), daemon=True).start()
+        update_checked = True
+
+    if not connection:
+        version_update_label.config(text=language_data.get("Options.UpdateError"))
+        win.after(5000, lambda: version_update_frame.grid_forget())
+
+        if not connection_failed:
+            messagebox.showwarning(language_data.get("Messagebox.Title.Warning"), language_data.get("Messagebox.Content.NetworkWarning"))
+            connection_failed = True
+    else:
+        version_update_frame.grid_forget()
+        connection_failed = False
 
     save_settings()
 
 def edit_jvm_args():
     global jvm_args
 
-    new_arguments = set_jvm_arguments(win, language_data=language_data, jvm_args=jvm_args, theme=theme_variable.get())
+    new_arguments = set_jvm_arguments(win, language_data=language_data, jvm_args=jvm_args, theme=theme_variable.get(), theme_configuration=theme_configuration)
     jvm_args = new_arguments
 
     threading.Thread(target=update_settings, daemon=True).start()
@@ -318,13 +242,13 @@ def edit_jvm_args():
 def edit_uuid():
     global uuid
 
-    new_uuid = set_uuid(win, language_data=language_data, uuid=uuid, theme=theme_variable.get())
+    new_uuid = set_uuid(win, language_data=language_data, uuid=uuid, theme=theme_variable.get(), theme_configuration=theme_configuration)
     uuid = new_uuid
 
     threading.Thread(target=update_settings, daemon=True).start()
 
 toolbar = ttk.Frame(win, name="toolbar")
-toolbar.grid(row=3, sticky="w", padx=20, pady=(0, 20))
+toolbar.grid(row=5, sticky="nw", padx=20, pady=(0, 20))
 
 launch_button = ttk.Button(toolbar, text="\ue102", style="MarkedToolbarButton.TButton", command=launch, name="launch_button")
 launch_button.grid(row=0, column=0)
@@ -334,19 +258,23 @@ open_dir_button = ttk.Button(toolbar, text="\ue197", style="ToolbarButton.TButto
 open_dir_button.grid(row=0, column=1)
 open_dir_tooltip = Tooltip(open_dir_button, text="")
 
-mod_manager_button = ttk.Button(toolbar, text="\ue74c", style="ToolbarButton.TButton", command=lambda: mod_manager(parent=win, version=version_combobox.get(), loader=loader_combobox.get(), theme=theme_variable.get(), language_data=language_data, minecraft_directory=minecraft_directory, tooltips=tooltips_variable.get()))
+mod_manager_button = ttk.Button(toolbar, text="\ue74c", style="ToolbarButton.TButton", command=lambda: mod_manager(parent=win, version=version_combobox.get(), loader=loader_combobox.get(), theme=theme_variable.get(), language_data=language_data, minecraft_directory=minecraft_directory, tooltips=tooltips_variable.get(), theme_configuration=theme_configuration))
 mod_manager_button.grid(row=0, column=2)
 mod_manager_tooltip = Tooltip(mod_manager_button, text="")
 
+screenshot_manager_button = ttk.Button(toolbar, text="\ue158", style="ToolbarButton.TButton", command=lambda: screenshot_manager(parent=win, theme=theme_variable.get(), language_data=language_data, minecraft_directory=minecraft_directory, tooltips=tooltips_variable.get(), theme_configuration=theme_configuration))
+screenshot_manager_button.grid(row=0, column=3)
+screenshot_manager_tooltip = Tooltip(screenshot_manager_button, text="")
+
 settings_button = ttk.Button(toolbar, text="\ue115", style="ToolbarButton.TButton")
-settings_button.grid(row=0, column=3)
+settings_button.grid(row=0, column=4)
 settings_button.bind('<ButtonRelease-1>', lambda event: settings_menu.tk_popup(event.x_root, event.y_root))
 settings_tooltip = Tooltip(settings_button, text="")
 
-username_entry.bind("<KeyRelease>", update_settings)
-version_combobox.bind("<<ComboboxSelected>>", update_settings)
-loader_combobox.bind("<<ComboboxSelected>>", update_settings)
-loader_version_combobox.bind("<<ComboboxSelected>>", update_settings)
+username_entry.bind("<KeyRelease>", lambda e: threading.Thread(target=update_settings, daemon=True).start())
+version_combobox.bind("<<ComboboxSelected>>", lambda e: threading.Thread(target=update_settings, daemon=True).start())
+loader_combobox.bind("<<ComboboxSelected>>", lambda e: threading.Thread(target=update_settings, daemon=True).start())
+loader_version_combobox.bind("<<ComboboxSelected>>", lambda e: threading.Thread(target=update_settings, daemon=True).start())
 
 settings_menu = tk.Menu(win, tearoff=0)
 settings_menu.add_checkbutton(variable=snapshots_variable, command=lambda: threading.Thread(target=update_settings, daemon=True).start())
@@ -371,11 +299,8 @@ for lang in language_configuration:
 settings_menu.add_cascade(menu=theme_menu)
 settings_menu.add_cascade(menu=language_menu)
 settings_menu.add_separator()
-settings_menu.add_command(command=lambda:show_about(win, language_data=language_data, theme=theme_variable.get()))
+settings_menu.add_command(command=lambda:show_about(win, language_data=language_data, theme=theme_variable.get(), theme_configuration=theme_configuration))
 
 threading.Thread(target=update_settings, daemon=True).start()
-
-if not is_connected():
-    messagebox.showwarning(language_data.get("Messagebox.Title.Warning"), language_data.get("Messagebox.Content.NetworkWarning"))
 
 win.mainloop()

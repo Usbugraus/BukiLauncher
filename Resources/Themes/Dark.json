@@ -28,7 +28,7 @@
     "background": "#202020",
     "pressedbackground": "#ffff00",
     "foreground": "#ffffff",
-    "pressedforeground": "#ffffff",
+    "pressedforeground": "#000000",
     "relief": "raised",
     "borderwidth": 1
   },
@@ -87,12 +87,6 @@
     "arrowcolor": "#ffffff",
     "arrowbackground": "#202020",
     "arrowsize": 14
-  },
-  "tooltip":{
-    "background": "#ffffbf",
-    "foreground": "#000000",
-    "relief": "raised",
-    "borderwidth": 1
   },
   "progressbar":{
     "background": "#0040ff",
