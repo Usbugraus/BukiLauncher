@@ -4,11 +4,13 @@
 BukiLauncher is a Minecraft launcher made in Python.
 
 ## Features
-- Built-in mod manager
+- Mod manager
+- Screenshot manager
 - Fabric, Forge, NeoForge and Quilt support
 - Multi-language support
 - UUID and JVM arguments editing feature
 - Light and dark themes
+- Update checker
 
 ## Installation
 BukiLauncher is portable. Extract the archive and run `BukiLauncher.exe`.
